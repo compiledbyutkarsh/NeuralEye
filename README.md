@@ -1,4 +1,3 @@
-cat > ~/Documents/Projects/NeuralEye/README.md << 'ENDOFFILE'
 # NeuralEye — Deep Learning Image Classifier
 
 A deep learning CNN image classifier built with PyTorch. Trained on CIFAR-10 dataset achieving ~79% accuracy. Includes a Flask web UI for real-time image classification.
