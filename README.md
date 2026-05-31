@@ -54,4 +54,4 @@ http://localhost:8080
 - Optimizer: Adam with weight decay
 - Scheduler: CosineAnnealingLR
 
-Built by compiledbyutkarsh
+Built by [compiledbyutkarsh](https://github.com/compiledbyutkarsh)
