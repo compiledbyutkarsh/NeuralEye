@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NeuralEye — Deep Learning Image Classifier</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050508;
+    --panel: #0d0d14;
+    --card: #12121c;
+    --border: #1e1e2e;
+    --accent: #6366f1;
+    --accent2: #ec4899;
+    --text: #e2e2f0;
+    --sub: #6b7280;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; min-height: 100vh; }
+
+  header {
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  header h1 { font-size: 18px; font-weight: 700; background: linear-gradient(90deg, #6366f1, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  header p { font-size: 11px; color: var(--sub); font-family: 'JetBrains Mono', monospace; letter-spacing: 2px; margin-top: 2px; }
+
+  .main { max-width: 1100px; margin: 0 auto; padding: 40px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--sub); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 20px; }
+
+  /* Upload */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(99,102,241,.05); }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-icon { font-size: 40px; margin-bottom: 12px; }
+  .upload-zone p { color: var(--sub); font-size: 13px; }
+  .upload-zone span { color: var(--accent); font-weight: 600; }
+
+  #preview { width: 100%; border-radius: 10px; margin-top: 16px; display: none; max-height: 280px; object-fit: contain; }
+
+  .btn {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 10px;
+    color: white; font-size: 14px; font-weight: 600;
+    cursor: pointer; margin-top: 16px;
+    transition: opacity .2s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Results */
+  .result-placeholder { text-align: center; padding: 60px 20px; color: var(--sub); }
+  .result-placeholder .big { font-size: 48px; margin-bottom: 12px; }
+
+  .top-pred {
+    text-align: center; padding: 20px 0 24px;
+    border-bottom: 1px solid var(--border); margin-bottom: 20px;
+  }
+  .top-pred .label { font-size: 28px; font-weight: 700; text-transform: capitalize; background: linear-gradient(90deg, #6366f1, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .top-pred .conf { font-size: 14px; color: var(--sub); margin-top: 4px; }
+
+  .pred-item { margin-bottom: 14px; }
+  .pred-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .pred-name { font-size: 13px; font-weight: 500; text-transform: capitalize; }
+  .pred-pct { font-size: 12px; color: var(--sub); font-family: 'JetBrains Mono', monospace; }
+  .bar-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .8s ease; }
+
+  /* Stats */
+  .full-width { grid-column: 1 / -1; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .stat-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; }
+  .stat-val { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat-lbl { font-size: 11px; color: var(--sub); margin-top: 4px; }
+
+  .classes-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .class-chip { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; font-size: 12px; color: var(--sub); font-family: 'JetBrains Mono', monospace; }
+
+  .loading { display: none; text-align: center; padding: 40px; }
+  .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🧠 NeuralEye</h1>
+    <p>DEEP LEARNING IMAGE CLASSIFIER</p>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- Upload -->
+  <div class="card">
+    <div class="card-title">Upload Image</div>
+    <div class="upload-zone" id="dropZone">
+      <input type="file" id="fileInput" accept="image/*">
+      <div class="upload-icon">🖼️</div>
+      <p>Drag & drop or <span>browse</span></p>
+      <p style="margin-top:6px;font-size:11px;">JPEG, PNG, WebP supported</p>
+    </div>
+    <img id="preview" alt="preview">
+    <button class="btn" id="predictBtn" disabled onclick="classify()">Classify Image</button>
+  </div>
+
+  <!-- Results -->
+  <div class="card" id="resultsCard">
+    <div class="card-title">Predictions</div>
+    <div class="result-placeholder" id="placeholder">
+      <div class="big">🔍</div>
+      <p>Upload an image to see predictions</p>
+    </div>
+    <div id="results" style="display:none"></div>
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p style="color:var(--sub);font-size:13px;">Analyzing image...</p>
+    </div>
+  </div>
+
+  <!-- Model Info -->
+  <div class="card full-width">
+    <div class="card-title">Model Info</div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-val">CNN</div>
+        <div class="stat-lbl">Architecture</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">CIFAR-10</div>
+        <div class="stat-lbl">Dataset</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val">10</div>
+        <div class="stat-lbl">Classes</div>
+      </div>
+    </div>
+    <div class="card-title" style="margin-bottom:12px;">Supported Classes</div>
+    <div class="classes-grid">
+      <span class="class-chip">✈️ airplane</span>
+      <span class="class-chip">🚗 automobile</span>
+      <span class="class-chip">🐦 bird</span>
+      <span class="class-chip">🐱 cat</span>
+      <span class="class-chip">🦌 deer</span>
+      <span class="class-chip">🐶 dog</span>
+      <span class="class-chip">🐸 frog</span>
+      <span class="class-chip">🐴 horse</span>
+      <span class="class-chip">🚢 ship</span>
+      <span class="class-chip">🚛 truck</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const fileInput = document.getElementById('fileInput');
+const preview = document.getElementById('preview');
+const predictBtn = document.getElementById('predictBtn');
+const dropZone = document.getElementById('dropZone');
+
+fileInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+  preview.style.display = 'block';
+  predictBtn.disabled = false;
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('placeholder').style.display = 'block';
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  fileInput.files = e.dataTransfer.files;
+  const url = URL.createObjectURL(file);
+  preview.src = url;
+  preview.style.display = 'block';
+  predictBtn.disabled = false;
+});
+
+async function classify() {
+  const file = fileInput.files[0];
+  if (!file) return;
+
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
+  predictBtn.disabled = true;
+
+  const form = new FormData();
+  form.append('file', file);
+
+  try {
+    const res = await fetch('/predict', { method: 'POST', body: form });
+    const data = await res.json();
+    document.getElementById('loading').style.display = 'none';
+
+    if (data.error) {
+      document.getElementById('results').innerHTML = `<p style="color:#ef4444;text-align:center">${data.error}</p>`;
+      document.getElementById('results').style.display = 'block';
+      return;
+    }
+
+    const top = data.predictions[0];
+    let html = `
+      <div class="top-pred">
+        <div class="label">${top.class}</div>
+        <div class="conf">${top.confidence}% confidence</div>
+      </div>`;
+
+    data.predictions.forEach(p => {
+      html += `
+        <div class="pred-item">
+          <div class="pred-header">
+            <span class="pred-name">${p.class}</span>
+            <span class="pred-pct">${p.confidence}%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${p.confidence}%"></div>
+          </div>
+        </div>`;
+    });
+
+    document.getElementById('results').innerHTML = html;
+    document.getElementById('results').style.display = 'block';
+  } catch(e) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('results').innerHTML = '<p style="color:#ef4444;text-align:center">Server error. Is app.py running?</p>';
+    document.getElementById('results').style.display = 'block';
+  }
+  predictBtn.disabled = false;
+}
+</script>
+</body>
+</html>

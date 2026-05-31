@@ -1,0 +1,7 @@
+data/
+saved_models/
+static/uploads/
+__pycache__/
+*.pyc
+.DS_Store
+*.pth
