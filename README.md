@@ -2,7 +2,7 @@
 
 A deep learning CNN image classifier built with PyTorch. Trained on CIFAR-10 dataset achieving ~79% accuracy. Includes a Flask web UI for real-time image classification.
 
-## Features
+## ✨ Features
 - Custom CNN architecture with BatchNorm and Dropout
 - Trained on CIFAR-10 (10 classes, 60,000 images)
 - Real-time image classification via Flask web UI
@@ -10,14 +10,14 @@ A deep learning CNN image classifier built with PyTorch. Trained on CIFAR-10 dat
 - Top-5 predictions with confidence scores
 - Drag & drop image upload
 
-## Tech Stack
+## 🛠️ Tech Stack
 - PyTorch — CNN model
 - torchvision — dataset & transforms
 - NumPy, Matplotlib — data processing & visualization
 - scikit-learn — evaluation metrics
 - Flask — web interface
 
-## Classes
+## 🎯 Classes
 airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck
 
 ## 🚀 Setup & Run
@@ -48,7 +48,7 @@ python3 app.py
 http://localhost:8080
 ```
 
-## Model Architecture
+## 🧠 Model Architecture
 - 3 Convolutional blocks (Conv2d + BatchNorm + ReLU + MaxPool + Dropout)
 - Fully connected layers (512 -> 256 -> 10)
 - Optimizer: Adam with weight decay
